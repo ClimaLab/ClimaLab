@@ -1,0 +1,24 @@
+# Python
+*.py[cod]
+__pycache__/
+.venv/
+.pytest_cache/
+
+# macOS / editores
+.DS_Store
+*.swp
+*.swo
+
+# datos derivados y artefactos locales
+# (la base de producción vive FUERA del repo: <raíz>/database/)
+*.db
+*.parquet
+!data/*.parquet
+.demo-db/
+consolidados/
+
+# Claude Code (config local de sesión)
+.claude/
+
+# Papers con copyright (uso local)
+pdfs/

@@ -1,0 +1,45 @@
+[project]
+name = "climalab"
+version = "1.0.0"
+description = "Self-hostable web platform for auditable ingestion, quality control and dissemination of meteorological station data, with pluggable analysis tools"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+    { name = "Guillermo Barrios del Valle", email = "gbv@ier.unam.mx" },
+    # TODO ADM-9: completar los 9 autores del paper (nombre + email/ORCID)
+]
+maintainers = [
+    { name = "Guillermo Barrios del Valle", email = "gbv@ier.unam.mx" },
+    { name = "Abdelaly" },  # TODO: apellidos y email de Abdelaly
+]
+dependencies = [
+    "duckdb>=1.3.1",
+    "htmltools>=0.5",
+    "numpy>=1.26",
+    "faicons>=0.2.2",
+    "matplotlib>=3.10.3",
+    "missingno>=0.5.2",
+    "pandas>=2.3.0",
+    "plotly>=6.2.0",
+    "pvanalytics>=0.2.0",
+    "pvlib>=0.13.0",
+    "pyarrow>=20.0.0",
+    "pythermalcomfort>=3.3.0",
+    "pytz>=2024.1",
+    "shiny>=1.4.0",
+    "shinyswatch>=0.9.0",
+    "shinywidgets>=0.6.2",
+    "windrose>=1.9.2",
+    "jinja2>=3.1.6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

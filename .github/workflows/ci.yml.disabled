@@ -1,0 +1,25 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run tests
+        run: uv run pytest
+
+      # ejemplo end-to-end (SW-7): el flujo completo del paper sin UI —
+      # logger CSV → QC etiquetado → DuckDB → bitácora → mean-year.parquet
+      - name: End-to-end demo
+        run: |
+          export CLIMALAB_DB_DIR="$RUNNER_TEMP/demo-db"
+          uv run python scripts/build_demo_db.py
