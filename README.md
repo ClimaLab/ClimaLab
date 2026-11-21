@@ -34,8 +34,10 @@ run it from a full copy of this repository (code, config, sample data).
    (or *Code → Download ZIP* on GitHub and unzip.)
 
 2. Requires Python >= 3.10 and [`uv`](https://docs.astral.sh/uv/).
-   There is no separate install step: the first `uv run …` resolves and
-   installs every dependency from `pyproject.toml` automatically.
+   There is no separate install step: the first `uv run …` installs the
+   exact dependency versions locked in `uv.lock` (Python 3.10, pinned in
+   `.python-version`). Without uv, `requirements.txt` holds the same
+   versions for `pip install -r requirements.txt`.
 
 ---
 

@@ -6,6 +6,12 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+- `requirements.txt` exportado de `uv.lock` (`uv export --format
+  requirements-txt --frozen --no-dev --no-hashes`), con las mismas
+  versiones exactas, para instalar sin uv. Se regenera cada vez que
+  cambia `uv.lock`.
+
 ## [1.0.0] — 2026-09-04
 
 Primera versión publicada en <https://github.com/climalab/climalab>
