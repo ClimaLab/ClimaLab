@@ -8,17 +8,69 @@ escritura), nunca por sesión ni en el Explorer.
 """
 
 import logging
+import time
 from contextlib import contextmanager
 
 import duckdb
 
-from utils.config import db_name
+from utils.config import db_busy_timeout, db_name
 
 log = logging.getLogger(__name__)
 
 
+_RETRY_EVERY = 0.1   # s entre reintentos de conexión
+
+
+def _db_busy(exc: duckdb.Error) -> bool:
+    """¿La conexión se rechazó porque el archivo está en uso?
+
+    DuckDB no da un tipo de excepción propio para esto; se reconoce por
+    el texto que arma su código fuente (``local_file_system.cpp``,
+    v1.3.1):
+    - otro PROCESO tiene el archivo — ``IOException`` «Could not set
+      lock on file» (Linux/macOS) o «File is already open in» (Windows;
+      rama NO ejercitada por las pruebas en este repositorio);
+    - este MISMO proceso lo tiene abierto en el otro modo —
+      ``ConnectionException`` «different configuration».
+    Cualquier otro error (archivo inexistente o corrupto) no es una
+    espera: se propaga de inmediato.
+    """
+    msg = str(exc)
+    if isinstance(exc, duckdb.IOException):
+        return "Could not set lock" in msg or "File is already open in" in msg
+    return (isinstance(exc, duckdb.ConnectionException)
+            and "different configuration" in msg)
+
+
+def _connect(db_path: str, read_only: bool, timeout: float):
+    """``duckdb.connect`` que espera si el archivo está en uso.
+
+    DuckDB embebido admite un proceso que escribe o varios que leen: la
+    lectura que llega mientras el Admin escribe, o la escritura que
+    llega durante una lectura, se rechaza al instante. Aquí se
+    reintenta hasta ``timeout`` segundos (el patrón que la documentación
+    de DuckDB propone para varios procesos); agotado el tiempo, la
+    excepción se propaga igual que antes. ``timeout=0`` no espera.
+    """
+    t0 = time.monotonic()
+    while True:
+        try:
+            con = duckdb.connect(db_path, read_only=read_only)
+        except duckdb.Error as exc:
+            if not _db_busy(exc) or time.monotonic() - t0 >= timeout:
+                raise
+            time.sleep(_RETRY_EVERY)
+        else:
+            waited = time.monotonic() - t0
+            if waited >= _RETRY_EVERY:
+                log.info("db_connection: esperó %.1f s a que se liberara %s",
+                         waited, db_path)
+            return con
+
+
 @contextmanager
-def db_connection(db_path: str = db_name, read_only: bool = True):
+def db_connection(db_path: str = db_name, read_only: bool = True,
+                  timeout: float = db_busy_timeout):
     """Conexión DuckDB con cierre garantizado (``finally``).
 
     Único punto de ``duckdb.connect`` para toda la app (SW-13): una
@@ -26,8 +78,11 @@ def db_connection(db_path: str = db_name, read_only: bool = True):
     bloqueada para el siguiente (DuckDB admite un solo escritor). Vive
     aquí (y no en ``db.py``) porque este módulo no depende de ningún
     otro de ``utils`` — ``db.py`` la re-exporta como API pública.
+
+    Si el archivo está en uso por la otra aplicación, espera hasta
+    ``timeout`` segundos antes de fallar (ver ``_connect``).
     """
-    con = duckdb.connect(db_path, read_only=read_only)
+    con = _connect(db_path, read_only, timeout)
     try:
         yield con
     finally:

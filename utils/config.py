@@ -67,6 +67,12 @@ _DB_DIR.mkdir(parents=True, exist_ok=True)
 db_name = str(_DB_DIR / 'ClimaLab.db')
 mean_year_name = str(_DB_DIR / 'mean-year.parquet')
 
+# Seconds a connection waits when the database file is in use. Embedded
+# DuckDB admits one process that writes or several that read: a query
+# that arrives while the Admin is writing, or a write that arrives
+# during a read, is retried up to this limit before it fails.
+db_busy_timeout = 10.0
+
 # UI language: "en" (default) | "es". Texts live in utils/dictionary.py
 # and are accessed via utils.i18n.t(). Optional override with the
 # CLIMALAB_LANG env var; unsupported values fall back to "en" with a

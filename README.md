@@ -67,7 +67,7 @@ Then load the sample data — the repo ships three real ESOLMET files in
    analysis tools, download curated data. Reload the page after new
    ingests.
 
-Two things worth knowing:
+Things worth knowing:
 
 - **The Admin app is only needed to ingest and curate.** Once the
   database is created, the Explorer works on its own — you can stop the
@@ -76,6 +76,16 @@ Two things worth knowing:
   as the ClimaLab folder, never inside it), holding `ClimaLab.db` and the
   derived `mean-year.parquet`; `git pull` never touches your data.
   Override the location with `CLIMALAB_DB_DIR`.
+- **One process writes, or several read.** Embedded DuckDB does not
+  allow both at once. A query that reaches the Explorer while the Admin
+  is writing an ingest waits for it to finish instead of showing "no
+  data" (about half a second for a one-month file in our tests), and a
+  write waits for the reads in progress. The wait is capped by
+  `db_busy_timeout` in `utils/config.py` (10 s by default).
+- **The Admin has no login.** ClimaLab does not implement
+  authentication: whoever can reach the Admin can ingest, relabel and
+  delete data. Run it on a private network or behind an authenticating
+  reverse proxy, and expose only the Explorer.
 
 Headless alternative used by the test suite: `scripts/build_demo_db.py`.
 

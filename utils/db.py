@@ -13,9 +13,11 @@ verse iguales:
   la misma ``IOException``) o base sin la tabla (``CatalogException``,
   estado normal antes de la primera ingesta) → vacío en silencio; es la
   instalación fresca.
-- Cualquier otro error de DuckDB (base corrupta, lock de escritor,
-  esquema inesperado) → se LOGUEA con contexto y se devuelve vacío: la
-  UI sigue viva pero queda rastro de la causa.
+- Cualquier otro error de DuckDB (base corrupta, esquema inesperado,
+  o un escritor que no liberó el archivo dentro de
+  ``config.db_busy_timeout`` — ``db_connection`` espera antes de
+  fallar) → se LOGUEA con contexto y se devuelve vacío: la UI sigue
+  viva pero queda rastro de la causa.
 - Errores fuera de DuckDB (bugs nuestros) no se capturan: deben tronar.
 """
 

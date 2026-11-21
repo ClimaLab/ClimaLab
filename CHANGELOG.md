@@ -12,6 +12,16 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
   versiones exactas, para instalar sin uv. Se regenera cada vez que
   cambia `uv.lock`.
 
+### Changed
+- `db_connection`, el único punto de conexión de las dos apps, ahora
+  **espera** cuando el archivo de la base está en uso en vez de fallar
+  al instante. DuckDB embebido admite un proceso que escribe o varios
+  que leen: antes, una consulta del Explorer que coincidía con una
+  ingesta mostraba «sin datos» y una escritura que coincidía con una
+  lectura fallaba. La conexión se reintenta hasta `db_busy_timeout`
+  segundos (10 por defecto, en `utils/config.py`); agotado ese tiempo
+  el comportamiento es el anterior. Pruebas en `tests/test_db_busy.py`.
+
 ## [1.0.0] — 2026-09-04
 
 Primera versión publicada en <https://github.com/climalab/climalab>
