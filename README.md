@@ -17,6 +17,9 @@ ClimaLab has two Shiny apps:
 
 Both `app_*.py` files are thin — they only wire UI + server together.
 
+How ClimaLab compares with related open-source tools, with the source of
+each claim, is in [`docs/related-tools.md`](docs/related-tools.md).
+
 ---
 
 ## Installation

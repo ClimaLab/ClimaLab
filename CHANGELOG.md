@@ -11,6 +11,11 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
   requirements-txt --frozen --no-dev --no-hashes`), con las mismas
   versiones exactas, para instalar sin uv. Se regenera cada vez que
   cambia `uv.lock`.
+- `docs/related-tools.md`: comparación de ClimaLab con otras
+  herramientas abiertas (MeteoIO, titanlib, SaQC, GHOST, WeeWX y
+  ContDataQC), con la versión considerada, el criterio de cada columna
+  y la cita y el enlace que respaldan cada celda. Es la evidencia de la
+  Tabla 2 del artículo; el README la enlaza.
 
 ### Changed
 - `db_connection`, el único punto de conexión de las dos apps, ahora
