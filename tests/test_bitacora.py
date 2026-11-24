@@ -42,10 +42,15 @@ def test_qc_snapshot_completo():
     assert set(s) == {"physical_ranges", "sentinels", "sentinel_tolerance",
                       "night_irradiance_max",
                       "qc_radiation_profile", "qc_radiation_parameters",
-                      "csi_min_clearsky", "minima_max_zenith"}
+                      "csi_min_clearsky", "minima_max_zenith",
+                      "rayleigh_min_ghi", "rayleigh_max_diffuse_ratio",
+                      "rayleigh_margin"}
     assert s["physical_ranges"]["rh"] == [0, 100]
     assert s["csi_min_clearsky"] == config.csi_min_clearsky
     assert s["minima_max_zenith"] == config.minima_max_zenith
+    assert s["rayleigh_min_ghi"] == config.rayleigh_min_ghi
+    assert s["rayleigh_max_diffuse_ratio"] == config.rayleigh_max_diffuse_ratio
+    assert s["rayleigh_margin"] == config.rayleigh_margin
     assert s["qc_radiation_profile"] == config.qc_radiation_profile
     if config.qc_radiation_profile == "off":
         assert s["qc_radiation_parameters"] is None

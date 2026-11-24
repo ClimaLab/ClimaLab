@@ -330,8 +330,17 @@ QC_RADIATION_PROFILES = {
 # - minima_max_zenith (degrees): tropical minimum envelopes are only
 #   evaluated below this solar zenith angle (Nollas requires the cut to
 #   avoid false positives near the horizon).
+# - rayleigh_min_ghi (W/m²), rayleigh_max_diffuse_ratio and
+#   rayleigh_margin (W/m²): the Rayleigh diffuse minimum is evaluated
+#   as published (Long & Shi 2008): only when GHI exceeds the first and
+#   DHI/GHI stays below the second — under an overcast sky the diffuse
+#   irradiance legitimately falls below the clear-sky Rayleigh value —
+#   and DHI must fall below the limit by more than the margin.
 csi_min_clearsky = 50
 minima_max_zenith = 85.0
+rayleigh_min_ghi = 50
+rayleigh_max_diffuse_ratio = 0.8
+rayleigh_margin = 1.0
 
 # ── Derived products ──────────────────────────────────────────────────
 

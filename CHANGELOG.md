@@ -22,6 +22,21 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
   segundos (10 por defecto, en `utils/config.py`); agotado ese tiempo
   el comportamiento es el anterior. Pruebas en `tests/test_db_busy.py`.
 
+### Fixed
+- El mínimo difuso de Rayleigh (bit `tropical_minima` de `dhi`) se
+  evalúa ahora con las condiciones del test publicado (Long y Shi
+  2008): solo con GHI > 50 W/m² y DHI/GHI < 0.8, y con 1 W/m² de
+  margen. Antes se comparaba la difusa con el límite en cualquier
+  condición con cenit < 85°, y con cielo cubierto o poca luz
+  etiquetaba como `suspect` difusas legítimas. Los tres valores están
+  en `utils/config.py` (`rayleigh_min_ghi`,
+  `rayleigh_max_diffuse_ratio`, `rayleigh_margin`) y entran en la foto
+  de parámetros de la bitácora. En el archivo de ejemplo (870,518
+  lecturas) las difusas etiquetadas por este test pasan de 716 a 111,
+  y el total de `suspect` de 69,526 a 68,931 (`valid`: de 793,433 a
+  794,028; `bad` y `missing` no cambian). Las etiquetas ya guardadas
+  en una base no cambian: el ajuste aplica a las ingestas nuevas.
+
 ## [1.0.0] — 2026-09-04
 
 Primera versión publicada en <https://github.com/climalab/climalab>

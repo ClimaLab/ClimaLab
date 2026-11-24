@@ -15,8 +15,12 @@ import pandas as pd
 from utils import config
 from utils.config import QC_TESTS
 from utils.qc import apply_qc
-from utils.qc_radiation import radiation_hard_masks, radiation_soft_masks
-from utils.solar_geometry import clearsky_ghi
+from utils.qc_radiation import (
+    _rayleigh_dhi_min,
+    radiation_hard_masks,
+    radiation_soft_masks,
+)
+from utils.solar_geometry import clearsky_ghi, solar_position
 
 NOON = pd.Timestamp("2024-03-15 12:00")
 MIDNIGHT = pd.Timestamp("2024-03-15 00:00")
@@ -164,11 +168,55 @@ def test_ghi_bajo_pero_legitimo_no_se_marca():
     assert _dispara(soft, "tropical_minima", "ghi") == [False]
 
 
+def _rayleigh_a_mediodia():
+    zen = solar_position(pd.DatetimeIndex([NOON]))["zenith"].to_numpy()
+    return float(_rayleigh_dhi_min(zen, config.station_pressure)[0])
+
+
 def test_dhi_bajo_rayleigh_es_tropical_minima():
-    # el mínimo Rayleigh a mediodía con 875 hPa ronda 45-50 W/m²
-    df = make_df([NOON], dhi=[5.0])
+    # el mínimo Rayleigh a mediodía con 875 hPa ronda 45-50 W/m²; con
+    # cielo no cubierto (GHI 600, razón difusa 0.01) una DHI de 5 falla
+    df = make_df([NOON], ghi=[600.0], dhi=[5.0])
     soft = radiation_soft_masks(df, profile=PERFIL_MINIMA)
     assert _dispara(soft, "tropical_minima", "dhi") == [True]
+
+
+def test_rayleigh_no_aplica_con_poca_luz():
+    # cielo cubierto oscuro: DHI = GHI = 30 queda bajo el mínimo de
+    # Rayleigh, pero el test publicado exige GHI > 50 W/m²
+    df = make_df([NOON], ghi=[30.0], dhi=[30.0])
+    assert 30.0 < _rayleigh_a_mediodia() - config.rayleigh_margin
+    soft = radiation_soft_masks(df, profile=PERFIL_MINIMA)
+    assert _dispara(soft, "tropical_minima", "dhi") == [False]
+
+
+def test_rayleigh_no_aplica_bajo_cielo_cubierto():
+    # GHI > 50 pero casi toda difusa (razón 0.84 ≥ 0.8): cielo cubierto
+    df = make_df([NOON], ghi=[51.0], dhi=[43.0])
+    assert 43.0 < _rayleigh_a_mediodia() - config.rayleigh_margin
+    soft = radiation_soft_masks(df, profile=PERFIL_MINIMA)
+    assert _dispara(soft, "tropical_minima", "dhi") == [False]
+
+
+def test_rayleigh_respeta_el_margen():
+    # Long & Shi: la difusa debe quedar más de 1 W/m² bajo el límite
+    rl = _rayleigh_a_mediodia()
+    for dhi, esperado in ((rl - 0.5, False), (rl - 1.5, True)):
+        df = make_df([NOON], ghi=[600.0], dhi=[dhi])
+        soft = radiation_soft_masks(df, profile=PERFIL_MINIMA)
+        assert _dispara(soft, "tropical_minima", "dhi") == [esperado]
+
+
+def test_rayleigh_exige_ghi_presente_y_valida():
+    # sin la GHI de la fila el test no puede evaluarse
+    df = make_df([NOON], dhi=[5.0])
+    soft = radiation_soft_masks(df, profile=PERFIL_MINIMA)
+    assert _dispara(soft, "tropical_minima", "dhi") == [False]
+    # con la GHI ya descartada por un paso determinista, tampoco
+    df = make_df([NOON], ghi=[600.0], dhi=[5.0])
+    guarda = {"ghi": np.array([False]), "dhi": np.array([True])}
+    soft = radiation_soft_masks(df, profile=PERFIL_MINIMA, valid=guarda)
+    assert _dispara(soft, "tropical_minima", "dhi") == [False]
 
 
 def test_minimos_no_aplican_con_sol_bajo_ni_de_noche():
@@ -263,6 +311,16 @@ def test_apply_qc_guarda_del_cierre_end_to_end():
     assert _row(long_df, "dhi", NOON).status == "bad"
     assert _row(long_df, "ghi", NOON).status == "valid"
     assert _row(long_df, "dni", NOON).status == "valid"
+
+
+def test_apply_qc_cielo_cubierto_no_es_suspect_por_rayleigh():
+    # mediodía cubierto: DHI = GHI = 40 y sin directa. La difusa queda
+    # bajo el mínimo de Rayleigh, pero no es un error de medición
+    df = make_df([NOON], ghi=[40.0], dhi=[40.0], dni=[0.0])
+    assert 40.0 < _rayleigh_a_mediodia() - config.rayleigh_margin
+    long_df = apply_qc(df, radiation_profile=PERFIL_MINIMA, **SIN_REGLAS)
+    assert _row(long_df, "dhi", NOON).status == "valid"
+    assert "tropical_minima" not in bits(long_df, "dhi", NOON)
 
 
 def test_apply_qc_radiacion_off_no_etiqueta():

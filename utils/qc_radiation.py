@@ -52,7 +52,10 @@ def _rayleigh_dhi_min(zenith_deg, pressure_hpa):
     """Mínimo difuso de cielo Rayleigh puro (Long & Shi 2008, ec. de RL).
 
     Con la presión de la estación: a 875 hPa el mínimo a mediodía es
-    ~47 W/m² — un DHI medido por debajo es físicamente imposible.
+    ~47 W/m². Ninguna difusa medida bajo cielo NO cubierto debe quedar
+    por debajo; bajo cielo cubierto sí cae por debajo legítimamente, y
+    por eso el test se evalúa con las condiciones publicadas (ver
+    ``radiation_soft_masks``).
     """
     mu0 = np.clip(np.cos(np.radians(zenith_deg)), 0.0, None)
     return mu0 * (209.3 + 0.046725 * pressure_hpa - 708.3 * mu0
@@ -134,7 +137,8 @@ def radiation_soft_masks(df, *, profile=None, valid=None, zenith=None):
         no-definitiva: marca a las involucradas), ``qcrad_diffuse``
         (ghi y dhi), ``clearsky_ceiling`` (solo ghi),
         ``tropical_minima`` (ghi/dhi; solo perfiles con ``minima`` y
-        SZA < 85°). Vacío con perfil "off" o sin columnas.
+        SZA < 85°; el mínimo difuso exige además GHI > 50 W/m² y
+        DHI/GHI < 0.8). Vacío con perfil "off" o sin columnas.
     """
     profile = _resolve_profile(profile)
     cols = _radiation_cols(df)
@@ -197,10 +201,20 @@ def radiation_soft_masks(df, *, profile=None, valid=None, zenith=None):
         if "ghi" in cols:
             minima["ghi"] = ((comp["ghi"].to_numpy() < _nollas_ghimin(zen))
                              & valid["ghi"] & sol_alto)
-        if "dhi" in cols:
+        # Mínimo de Rayleigh con las condiciones del test publicado (Long
+        # & Shi 2008): solo con GHI > 50 W/m² y DHI/GHI < 0.8 — bajo
+        # cielo cubierto la difusa cae legítimamente por debajo del valor
+        # de cielo despejado — y con 1 W/m² de margen. Necesita la GHI
+        # de la misma fila, presente y aún valid.
+        if "dhi" in cols and "ghi" in cols:
             rl = _rayleigh_dhi_min(zen, config.station_pressure)
-            minima["dhi"] = ((comp["dhi"].to_numpy() < rl)
-                             & valid["dhi"] & sol_alto)
+            dhi = comp["dhi"].to_numpy()
+            ghi = comp["ghi"].to_numpy()
+            no_cubierto = ((ghi > config.rayleigh_min_ghi)
+                           & (dhi < config.rayleigh_max_diffuse_ratio * ghi))
+            minima["dhi"] = ((dhi < rl - config.rayleigh_margin)
+                             & no_cubierto
+                             & valid["dhi"] & valid["ghi"] & sol_alto)
         tests["tropical_minima"] = minima
 
     return tests

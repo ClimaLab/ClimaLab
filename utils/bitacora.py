@@ -22,6 +22,9 @@ from .config import (
     QC_RADIATION_PROFILES,
     csi_min_clearsky,
     minima_max_zenith,
+    rayleigh_min_ghi,
+    rayleigh_max_diffuse_ratio,
+    rayleigh_margin,
     MANUAL_STATUSES,
     QC_TESTS,
     variables_types,
@@ -49,6 +52,9 @@ def qc_snapshot() -> dict:
         "qc_radiation_parameters": QC_RADIATION_PROFILES.get(qc_radiation_profile),
         "csi_min_clearsky": csi_min_clearsky,
         "minima_max_zenith": minima_max_zenith,
+        "rayleigh_min_ghi": rayleigh_min_ghi,
+        "rayleigh_max_diffuse_ratio": rayleigh_max_diffuse_ratio,
+        "rayleigh_margin": rayleigh_margin,
     }
 
 
