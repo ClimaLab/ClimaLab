@@ -9,7 +9,7 @@ version: 1.0.0
 # doi: 10.5281/zenodo.XXXXXXX   # TODO ADM-2: depósito en Zenodo
 # date-released: 2026-XX-XX     # TODO ADM-2: fecha del release
 repository-code: "https://github.com/climalab/climalab"
-url: "http://climalab.ier.unam.mx/"
+url: "https://climalab.ier.unam.mx/"
 license: MIT
 abstract: >-
   Self-hostable web platform for auditable ingestion, quality control and
