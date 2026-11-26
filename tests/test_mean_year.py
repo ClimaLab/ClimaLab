@@ -28,6 +28,97 @@ def test_build_mean_year_sirve_suspect_y_excluye_bad(tmp_path):
     assert "rh" not in my.columns          # la bad no
 
 
+def _construir(tmp_path, filas):
+    """mean-year.parquet de una base con las lecturas `filas` (SQL VALUES)."""
+    import duckdb
+    from utils.db_helpers import READINGS_DDL
+    db = str(tmp_path / "t.db")
+    con = duckdb.connect(db)
+    con.execute(READINGS_DDL)
+    con.execute("INSERT INTO readings (date, variable, value, status) "
+                "VALUES " + filas)
+    con.close()
+    out = str(tmp_path / "my.parquet")
+    mean_year.build_mean_year(db_path=db, out_path=out)
+    return out
+
+
+# 15-mar 12:00: tdb en dos años y ghi en uno; 16-mar 12:00: solo tdb, un año
+_DOS_ANIOS = ("('2023-03-15 12:00','tdb',20.0,'valid'),"
+              "('2024-03-15 12:00','tdb',30.0,'valid'),"
+              "('2024-03-15 12:00','ghi',500.0,'valid'),"
+              "('2024-03-16 12:00','tdb',22.0,'valid')")
+
+
+def test_build_mean_year_guarda_los_anios_por_celda(tmp_path):
+    # sin mínimo de años: el producto existe desde el primero e informa
+    # cuántos hay detrás de cada celda, por variable
+    my = pd.read_parquet(_construir(tmp_path, _DOS_ANIOS))
+    c15 = my[my.index.day == 15].iloc[0]
+    c16 = my[my.index.day == 16].iloc[0]
+    assert c15["tdb"] == 25.0 and c15["tdb_years"] == 2
+    assert c15["ghi"] == 500.0 and c15["ghi_years"] == 1
+    assert c16["tdb"] == 22.0 and c16["tdb_years"] == 1
+    assert pd.isna(c16["ghi"]) and c16["ghi_years"] == 0
+
+
+def test_mean_year_cuenta_anios_no_lecturas(tmp_path):
+    # dos lecturas del mismo minuto y año (resolución menor a un minuto)
+    # son UN año de registro, aunque el promedio use las dos
+    my = pd.read_parquet(_construir(
+        tmp_path,
+        "('2024-03-15 12:00:00','tdb',20.0,'valid'),"
+        "('2024-03-15 12:00:30','tdb',30.0,'valid')"))
+    assert len(my) == 1
+    assert my["tdb"].iloc[0] == 25.0
+    assert my["tdb_years"].iloc[0] == 1
+
+
+def test_nota_reporta_el_rango_de_anios(tmp_path, monkeypatch):
+    from utils import config
+    monkeypatch.setattr(mean_year, "mean_year_name",
+                        _construir(tmp_path, _DOS_ANIOS))
+    assert mean_year.mean_year_years(["tdb"]) == (1, 2)
+    assert mean_year.mean_year_years(["tdb", "ghi"]) == (0, 2)
+    # una variable que el parquet no trae se ignora; si no hay ninguna, None
+    assert mean_year.mean_year_years(["tdb", "dni"]) == (1, 2)
+    assert mean_year.mean_year_years(["dni"]) is None
+    assert mean_year.mean_year_years_note(["dni"]) is None
+
+    monkeypatch.setattr(config, "language", "en")
+    assert mean_year.mean_year_years_note(["tdb"]).endswith(": 1–2.")
+    assert "indicative" in mean_year.mean_year_years_note(["tdb"])
+    monkeypatch.setattr(config, "language", "es")
+    assert mean_year.mean_year_years_note(["tdb"]).endswith(": 1–2.")
+    assert "orientador" in mean_year.mean_year_years_note(["tdb"])
+
+
+def test_nota_con_un_solo_valor_no_escribe_rango(tmp_path, monkeypatch):
+    from utils import config
+    monkeypatch.setattr(config, "language", "en")
+    monkeypatch.setattr(mean_year, "mean_year_name", _construir(
+        tmp_path, "('2024-03-15 12:00','tdb',20.0,'valid')"))
+    assert mean_year.mean_year_years(["tdb"]) == (1, 1)
+    assert mean_year.mean_year_years_note(["tdb"]).endswith(": 1.")
+
+
+def test_anios_none_con_parquet_anterior_o_ausente(tmp_path, monkeypatch):
+    # un parquet de la versión anterior no trae <variable>_years: los
+    # lectores del promedio siguen funcionando y la nota no se muestra
+    df = pd.DataFrame({"tdb": [1.0], "ghi": [4.0]},
+                      index=pd.to_datetime(["2001-01-01"]))
+    p = tmp_path / "mean-year.parquet"
+    df.to_parquet(p)
+    monkeypatch.setattr(mean_year, "mean_year_name", str(p))
+    assert mean_year.load_mean_year(columns=["tdb", "ghi"]) is not None
+    assert mean_year.mean_year_years(["tdb", "ghi"]) is None
+    assert mean_year.mean_year_years_note(["tdb", "ghi"]) is None
+
+    monkeypatch.setattr(mean_year, "mean_year_name",
+                        str(tmp_path / "no-existe.parquet"))
+    assert mean_year.mean_year_years(["tdb", "ghi"]) is None
+
+
 def test_load_mean_year_none_si_no_existe(tmp_path, monkeypatch):
     monkeypatch.setattr(mean_year, "mean_year_name",
                         str(tmp_path / "no-existe.parquet"))

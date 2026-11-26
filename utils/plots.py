@@ -24,6 +24,10 @@ import matplotlib.pyplot as plt
 # register_plotly_resampler(mode="widget")
 
 
+# variables del año promedio que dibuja la figura de Statistics; la nota
+# de años de registro del Explorer reporta la cobertura de estas mismas
+MEAN_YEAR_PLOT_COLUMNS = ["tdb", "ghi"]
+
 _mean_year_daily = None        # (temp_daily, ghi_daily)
 _mean_year_fig = None
 _mean_year_mtime = None
@@ -42,7 +46,7 @@ def _get_mean_year_daily():
     if mtime is None:
         return None
     if _mean_year_daily is None or mtime != _mean_year_mtime:
-        df = load_mean_year(columns=["tdb", "ghi"])
+        df = load_mean_year(columns=MEAN_YEAR_PLOT_COLUMNS)
         if df is None:
             return None
         temp = df["tdb"].resample("D").agg(["min", "max", "mean"])

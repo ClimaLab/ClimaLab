@@ -4,7 +4,9 @@ import shinyswatch
 import io
 import pandas as pd
 import plotly.graph_objects as go
-from utils.plots import plot_explorer_matplotlib, plot_mean_year_plotly
+from utils.plots import (plot_explorer_matplotlib, plot_mean_year_plotly,
+                         MEAN_YEAR_PLOT_COLUMNS)
+from utils.mean_year import mean_year_years_note
 from utils.db import date_range, query_valid, query_with_status
 from utils.coverage import daily_coverage, aggregate_coverage, coverage_heatmap
 from utils.i18n import t
@@ -183,6 +185,15 @@ def explorer_server(input, output, session):
             df.to_parquet(buf, index=True, engine="pyarrow")
             buf.seek(0)
             yield buf.getvalue()
+
+    @render.ui
+    def note_mean_year_years():
+        # cobertura de las variables que dibuja la figura; None (parquet
+        # ausente o de una versión anterior) no muestra nada
+        nota = mean_year_years_note(MEAN_YEAR_PLOT_COLUMNS)
+        if nota is None:
+            return None
+        return ui.p(nota, class_="text-muted")
 
     @output
     @render_plotly

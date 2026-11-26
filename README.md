@@ -658,6 +658,13 @@ DB. It is a derived artifact: every mutation of `readings` (ingest,
 manual labeling, deletion) regenerates it, so it can never go stale
 relative to the database.
 
+For every variable the file also stores `<variable>_years`: the number
+of years of record behind each cell (distinct years with at least one
+usable reading). No minimum number of years is enforced, so the product
+exists from the first year of a station. The Explorer and the
+photovoltaic tool show the range of years of the variables they use,
+and the mean year should be read as indicative.
+
 ### Database access (explorer side)
 
 All explorer-side reads go through `utils/db.py`:

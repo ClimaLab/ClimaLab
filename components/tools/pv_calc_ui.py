@@ -43,6 +43,7 @@ inverters = {
 pv_calc_ui = ui.page_fluid(
     ui.h2(t("pv.title")),
     ui.p(t("common.note.mean_year"), class_="text-muted"),
+    ui.output_ui("pv_note_mean_year_years"),
     ui.layout_sidebar(
         ui.sidebar(
             ui.input_select("model_pv", t("pv.input.module"), choices = list(modules_pv.keys()), selected = "Longi 620W Mono"),

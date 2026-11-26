@@ -16,6 +16,17 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
   ContDataQC), con la versión considerada, el criterio de cada columna
   y la cita y el enlace que respaldan cada celda. Es la evidencia de la
   Tabla 2 del artículo; el README la enlaza.
+- El año climatológico promedio informa su cobertura.
+  `mean-year.parquet` guarda, por cada variable, la columna
+  `<variable>_years`: el número de años de registro detrás de cada
+  celda (años distintos con al menos una lectura usable). No se exige
+  un mínimo de años, porque una estación puede empezar con uno solo.
+  El Explorer (pestaña Statistics) y la herramienta fotovoltaica
+  muestran el rango de años de las variables que usan y avisan que el
+  año promedio es orientador (clave `common.note.mean_year_years`, en
+  inglés y español). La nota aparece cuando el año promedio se
+  regenera con esta versión, es decir, en la siguiente ingesta,
+  etiquetado o borrado. Pruebas en `tests/test_mean_year.py`.
 
 ### Changed
 - `db_connection`, el único punto de conexión de las dos apps, ahora

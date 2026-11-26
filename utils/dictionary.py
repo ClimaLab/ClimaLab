@@ -145,6 +145,14 @@ texts = {
                "el promedio de todos los datos válidos históricos para cada "
                "instante del calendario (no es un TMY ni un año observado)."),
     },
+    # cobertura del año promedio: {years} es un número ("2") o un rango
+    # ("1–2"), leído de las columnas <variable>_years del parquet
+    "common.note.mean_year_years": {
+        "en": ("The mean year is indicative. Years of record averaged per "
+               "calendar instant: {years}."),
+        "es": ("El año promedio es orientador. Años de registro promediados "
+               "por instante del calendario: {years}."),
+    },
     "common.msg.no_mean_year": {
         "en": "No mean year yet: ingest data in the Admin app to build it.",
         "es": "Aún no hay año promedio: ingesta datos en la app Admin para generarlo.",

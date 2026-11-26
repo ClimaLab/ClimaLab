@@ -107,5 +107,6 @@ def panel_statistics():
     return ui.nav_panel(
         t("explorer.nav.statistics"),
         ui.p(t("common.note.mean_year"), class_="text-muted mt-2"),
+        ui.output_ui("note_mean_year_years"),
         output_widget("plot_mean_year"),
     )

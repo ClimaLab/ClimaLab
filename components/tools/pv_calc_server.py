@@ -11,7 +11,7 @@ from components.tools.pv_calc_ui import modules_pv, inverters
 import pandas as pd
 from pytz import FixedOffset
 from utils.config import latitude, longitude, gmt
-from utils.mean_year import load_mean_year
+from utils.mean_year import load_mean_year, mean_year_years_note
 from utils.i18n import t
 
 
@@ -36,6 +36,15 @@ def pv_calc_server(input, output, session):
             dataset_cache.set(df)
             return df
         return cached
+
+    @render.ui
+    def pv_note_mean_year_years():
+        # cobertura de las variables que usa el cálculo; None (parquet
+        # ausente o de una versión anterior) no muestra nada
+        nota = mean_year_years_note(NEEDED_COLUMNS)
+        if nota is None:
+            return None
+        return ui.p(nota, class_="text-muted")
 
     def current_inputs():
         return {
