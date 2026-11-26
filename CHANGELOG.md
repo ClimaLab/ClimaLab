@@ -39,6 +39,13 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
   el comportamiento es el anterior. Pruebas en `tests/test_db_busy.py`.
 
 ### Fixed
+- La nota de procedencia del año climatológico promedio
+  (`common.note.mean_year`, en la pestaña Statistics y en la
+  herramienta fotovoltaica) decía que promedia «todos los datos
+  válidos». Ahora dice lo que hace el código: promedia los datos
+  etiquetados «valid» o «suspect» (`config.USABLE_STATUSES`), igual que
+  la documentación del Admin. Solo cambia el texto, en inglés y
+  español.
 - El mínimo difuso de Rayleigh (bit `tropical_minima` de `dhi`) se
   evalúa ahora con las condiciones del test publicado (Long y Shi
   2008): solo con GHI > 50 W/m² y DHI/GHI < 0.8, y con 1 W/m² de

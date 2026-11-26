@@ -139,11 +139,12 @@ texts = {
     # (SW-15: si algún día el producto es un TMY metodológico, cambiar aquí)
     "common.note.mean_year": {
         "en": ("Results are computed from the mean climatological year: the "
-               "average of all valid historical data for each calendar "
-               "instant (not a TMY, not an observed year)."),
+               "average of all historical data labeled «valid» or «suspect» "
+               "for each calendar instant (not a TMY, not an observed year)."),
         "es": ("Los resultados se calculan con el año climatológico promedio: "
-               "el promedio de todos los datos válidos históricos para cada "
-               "instante del calendario (no es un TMY ni un año observado)."),
+               "el promedio de todos los datos históricos etiquetados «valid» "
+               "o «suspect» para cada instante del calendario (no es un TMY "
+               "ni un año observado)."),
     },
     # cobertura del año promedio: {years} es un número ("2") o un rango
     # ("1–2"), leído de las columnas <variable>_years del parquet
