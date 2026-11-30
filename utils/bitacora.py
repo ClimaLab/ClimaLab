@@ -107,9 +107,112 @@ def last_ingest(db_path: str = db_name) -> dict | None:
             "start_date": row[3], "end_date": row[4]}
 
 
-def relabel_readings(variable: str, fecha_inicio, fecha_fin, target: str,
-                     motivo: str, db_path: str = db_name) -> int:
-    """Re-etiquetado manual de un rango (F1.1/F1.2 + F2.3, BUGS-from-CODEX.md).
+def _check_relabel(variables, target: str, motivo: str) -> str:
+    """Validación de servidor común a todo re-etiquetado; devuelve el motivo."""
+    if target not in MANUAL_STATUSES:
+        raise ValueError(f"target_status inválido: {target!r} "
+                         f"(permitidos: {MANUAL_STATUSES})")
+    if not variables:
+        raise ValueError("no hay variables que etiquetar")
+    for variable in variables:
+        if variable not in variables_types:
+            raise ValueError(f"variable desconocida: {variable!r}")
+    motivo = (motivo or "").strip()
+    if not motivo:
+        raise ValueError("el motivo del re-etiquetado es obligatorio")
+    return motivo
+
+
+def _relabel_range_tx(con, variable, fecha_inicio, fecha_fin, target,
+                      motivo) -> int:
+    """Re-etiqueta un rango de UNA variable dentro de la transacción de *con*."""
+    params = [variable, str(fecha_inicio), str(fecha_fin)]
+    # qué ERA cada fila antes del cambio — sin esto una reversión
+    # informada es imposible
+    status_before = dict(con.execute(
+        f"SELECT COALESCE(status,'valid'), COUNT(*) FROM readings "
+        f"WHERE variable = ? AND {DATE_RANGE_SQL} AND {LABELABLE_SQL} "
+        f"GROUP BY 1", params,
+    ).fetchall())
+    status_before = {k: int(v) for k, v in status_before.items()}
+    count = sum(status_before.values())
+    con.execute(
+        f"UPDATE readings SET status = ?, "
+        f"qc_flags = qc_flags | {QC_TESTS['manual_override']} "
+        f"WHERE variable = ? AND {DATE_RANGE_SQL} AND {LABELABLE_SQL}",
+        [target, *params],
+    )
+    log_event(
+        "manual-labeling",
+        filas=int(count),
+        fecha_inicio=pd.Timestamp(str(fecha_inicio)),
+        fecha_fin=pd.Timestamp(str(fecha_fin)),
+        detalle={"variable": variable, "label": target,
+                 "reason": motivo, "status_before": status_before},
+        con=con,
+    )
+    return int(count)
+
+
+def _relabel_points_tx(con, variable, fechas, target, motivo) -> int:
+    """Re-etiqueta puntos de UNA variable dentro de la transacción de *con*."""
+    con.register("sel_points", pd.DataFrame({"date": fechas}))
+    # filas de la variable que la selección toca Y se pueden etiquetar
+    tocadas = (f"variable = ? AND {LABELABLE_SQL} "
+               f"AND date IN (SELECT date::TIMESTAMP FROM sel_points)")
+    status_before = dict(con.execute(
+        f"SELECT COALESCE(status,'valid'), COUNT(*) FROM readings "
+        f"WHERE {tocadas} GROUP BY 1", [variable],
+    ).fetchall())
+    status_before = {k: int(v) for k, v in status_before.items()}
+    count = sum(status_before.values())
+    # tramos: islas de lecturas etiquetables consecutivas (la numeración
+    # corre sobre la serie etiquetable de la variable, así que un hueco
+    # missing intermedio no parte un tramo — nunca se toca)
+    segments = con.execute(
+        f"""
+        WITH serie AS (
+            SELECT date, ROW_NUMBER() OVER (ORDER BY date) AS rn
+            FROM readings
+            WHERE variable = ? AND {LABELABLE_SQL}
+              AND date BETWEEN ? AND ?
+        ), marcadas AS (
+            SELECT date,
+                   rn - ROW_NUMBER() OVER (ORDER BY date) AS isla
+            FROM serie
+            WHERE date IN (SELECT date::TIMESTAMP FROM sel_points)
+        )
+        SELECT MIN(date), MAX(date) FROM marcadas
+        GROUP BY isla ORDER BY 1
+        """,
+        [variable, fechas[0], fechas[-1]],
+    ).fetchall()
+    con.execute(
+        f"UPDATE readings SET status = ?, "
+        f"qc_flags = qc_flags | {QC_TESTS['manual_override']} "
+        f"WHERE {tocadas}",
+        [target, variable],
+    )
+    con.unregister("sel_points")
+    log_event(
+        "manual-labeling",
+        filas=int(count),
+        fecha_inicio=fechas[0],
+        fecha_fin=fechas[-1],
+        detalle={"variable": variable, "label": target,
+                 "reason": motivo, "status_before": status_before,
+                 "selection": "points",
+                 "segments": [[str(a), str(b)] for a, b in segments]},
+        con=con,
+    )
+    return int(count)
+
+
+def relabel_ranges(variables, fecha_inicio, fecha_fin, target: str,
+                   motivo: str, db_path: str = db_name) -> dict:
+    """Re-etiquetado manual de un rango en VARIAS variables.
+
+    Contrato (F1.1/F1.2 + F2.3, BUGS-from-CODEX.md):
 
     - Solo filas etiquetables (``LABELABLE_SQL``): los huecos del logger
       (``missing`` / value NULL) son inmutables — nunca se inventa una
@@ -122,49 +225,75 @@ def relabel_readings(variable: str, fecha_inicio, fecha_fin, target: str,
     - *motivo* OBLIGATORIO (F2.3, paridad con el borrado) y distribución
       ``status_before`` en el detalle: el evento responde qué era el dato
       antes y por qué se cambió.
+    - Un evento de bitácora POR variable, todos en una sola transacción:
+      se etiquetan todas las variables o ninguna.
 
     Returns
     -------
-    int
-        Filas re-etiquetadas.
+    dict
+        ``{variable: filas_re-etiquetadas}``.
     """
-    if target not in MANUAL_STATUSES:
-        raise ValueError(f"target_status inválido: {target!r} "
-                         f"(permitidos: {MANUAL_STATUSES})")
-    if variable not in variables_types:
-        raise ValueError(f"variable desconocida: {variable!r}")
-    motivo = (motivo or "").strip()
-    if not motivo:
-        raise ValueError("el motivo del re-etiquetado es obligatorio")
-    params = [variable, str(fecha_inicio), str(fecha_fin)]
+    variables = list(dict.fromkeys(variables))
+    motivo = _check_relabel(variables, target, motivo)
     with db_connection(db_path, read_only=False) as con:
         con.execute("BEGIN TRANSACTION;")
-        # qué ERA cada fila antes del cambio — sin esto una reversión
-        # informada es imposible
-        status_before = dict(con.execute(
-            f"SELECT COALESCE(status,'valid'), COUNT(*) FROM readings "
-            f"WHERE variable = ? AND {DATE_RANGE_SQL} AND {LABELABLE_SQL} "
-            f"GROUP BY 1", params,
-        ).fetchall())
-        status_before = {k: int(v) for k, v in status_before.items()}
-        count = sum(status_before.values())
-        con.execute(
-            f"UPDATE readings SET status = ?, "
-            f"qc_flags = qc_flags | {QC_TESTS['manual_override']} "
-            f"WHERE variable = ? AND {DATE_RANGE_SQL} AND {LABELABLE_SQL}",
-            [target, *params],
-        )
-        log_event(
-            "manual-labeling",
-            filas=int(count),
-            fecha_inicio=pd.Timestamp(str(fecha_inicio)),
-            fecha_fin=pd.Timestamp(str(fecha_fin)),
-            detalle={"variable": variable, "label": target,
-                     "reason": motivo, "status_before": status_before},
-            con=con,
-        )
+        conteos = {v: _relabel_range_tx(con, v, fecha_inicio, fecha_fin,
+                                        target, motivo)
+                   for v in variables}
         con.execute("COMMIT;")
-    return int(count)
+    return conteos
+
+
+def relabel_readings(variable: str, fecha_inicio, fecha_fin, target: str,
+                     motivo: str, db_path: str = db_name) -> int:
+    """Re-etiquetado manual de un rango de UNA variable (ver
+    ``relabel_ranges``). Devuelve las filas re-etiquetadas."""
+    return relabel_ranges([variable], fecha_inicio, fecha_fin, target,
+                          motivo, db_path=db_path)[variable]
+
+
+def relabel_point_sets(points: dict, target: str, motivo: str,
+                       db_path: str = db_name) -> dict:
+    """Re-etiquetado manual de PUNTOS sueltos (selección box/lasso).
+
+    *points* es ``{variable: timestamps}``. Mismo contrato que
+    ``relabel_ranges`` — solo filas etiquetables, ``manual_override`` con
+    OR, motivo obligatorio, un evento por variable y todo en una sola
+    transacción — pero la selección es la lista exacta de timestamps de
+    cada variable, no un rango de fechas.
+
+    Un lasso no se reconstruye desde las fechas extremas, así que el
+    detalle guarda ``segments``: pares ``[inicio, fin]`` (inclusivos) de
+    lecturas etiquetables CONSECUTIVAS de la variable que se tocaron. Un
+    punto aislado es un tramo con inicio == fin. Con eso el cambio se
+    puede revisar o revertir.
+
+    Returns
+    -------
+    dict
+        ``{variable: filas_re-etiquetadas}``.
+    """
+    motivo = _check_relabel(list(points), target, motivo)
+    fechas_por_variable = {}
+    for variable, timestamps in points.items():
+        fechas = pd.DatetimeIndex(pd.to_datetime(list(timestamps))).unique()
+        if len(fechas) == 0:
+            raise ValueError(f"la selección de {variable!r} no tiene puntos")
+        fechas_por_variable[variable] = fechas.sort_values()
+    with db_connection(db_path, read_only=False) as con:
+        con.execute("BEGIN TRANSACTION;")
+        conteos = {v: _relabel_points_tx(con, v, fechas, target, motivo)
+                   for v, fechas in fechas_por_variable.items()}
+        con.execute("COMMIT;")
+    return conteos
+
+
+def relabel_points(variable: str, timestamps, target: str, motivo: str,
+                   db_path: str = db_name) -> int:
+    """Re-etiquetado manual de puntos de UNA variable (ver
+    ``relabel_point_sets``). Devuelve las filas re-etiquetadas."""
+    return relabel_point_sets({variable: timestamps}, target, motivo,
+                              db_path=db_path)[variable]
 
 
 def delete_data(variables, fecha_inicio, fecha_fin, motivo: str,

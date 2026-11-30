@@ -374,8 +374,10 @@ texts = {
     "admin.notify.db_deleted": {"en": "Database deleted.", "es": "Base de datos eliminada."},
 
     # ── admin: administrar (etiquetado, borrado) ─────────────────────
-    "admin.admin.label_header": {"en": "Label by variable and date range",
-                                   "es": "Etiquetar por variable y rango de fechas"},
+    "admin.admin.label_header": {
+        "en": "Label by variables and date range or plot selection",
+        "es": "Etiquetar por variables y rango de fechas o selección en la gráfica",
+    },
     "admin.admin.target_status": {"en": "Target label", "es": "Etiqueta destino"},
     "admin.admin.btn_label":   {"en": "Label", "es": "Etiquetar"},
     "admin.admin.date_range":  {"en": "Date range", "es": "Rango de fechas"},
@@ -385,6 +387,24 @@ texts = {
     "admin.status.date_min":  {"en": "Earliest date", "es": "Fecha mínima"},
     "admin.status.date_max":  {"en": "Latest date", "es": "Fecha máxima"},
     "admin.status.selected":  {"en": "Selected records", "es": "Registros seleccionados"},
+    "admin.status.selected_plot": {"en": "Selected on the plot",
+                                     "es": "Seleccionados en la gráfica"},
+    "admin.status.no_labelable_points": {
+        "en": "None of the selected points can be labeled.",
+        "es": "Ninguno de los puntos seleccionados se puede etiquetar.",
+    },
+    "admin.status.will_label_points": {
+        "en": "{n} records of '{variable}' selected on the plot will be "
+              "labeled '{target}' (between {start} and {end}).",
+        "es": "{n} registros de '{variable}' seleccionados en la gráfica se "
+              "etiquetarán como '{target}' (entre {start} y {end}).",
+    },
+    "admin.notify.labeled_points": {
+        "en": "{n} records of '{variable}' selected on the plot labeled "
+              "'{target}' (between {start} and {end}).",
+        "es": "{n} registros de '{variable}' seleccionados en la gráfica "
+              "etiquetados como '{target}' (entre {start} y {end}).",
+    },
     "admin.status.no_data_plot": {"en": "No data for '{variable}'\n{start} to {end}",
                                     "es": "Sin datos de '{variable}'\n{start} a {end}"},
     "admin.status.plot_title": {"en": "{variable} — {n} records ({start} to {end})",
@@ -403,8 +423,10 @@ texts = {
         "es": "El archivo quedó sin filas tras el filtrado (timestamps "
               "inválidos / anteriores a min_year).",
     },
-    "admin.status.pick_var_dates": {"en": "Select a variable and date range.",
-                                      "es": "Selecciona variable y rango de fechas."},
+    "admin.status.pick_var_dates": {
+        "en": "Select at least one variable and a date range.",
+        "es": "Selecciona al menos una variable y un rango de fechas.",
+    },
     "admin.status.no_records_range": {
         "en": "No records of '{variable}' between {start} and {end}.",
         "es": "Sin registros de '{variable}' entre {start} y {end}.",
@@ -599,12 +621,33 @@ texts = {
     },
     "admin.docs.admin_p": {
         "en": "Label manually by variable and date range (with two-step "
-              "confirmation). The «Preview» plots the values colored by "
-              "label. The «danger zone» deletes rows by variable and date "
+              "confirmation). You can choose several variables: the "
+              "«Preview» draws one row per variable on a shared time "
+              "axis, and labeling a date range applies to all of them. "
+              "The «Preview» plots the values colored by "
+              "label: click a label in the legend to hide or show it, "
+              "drag to zoom and the zoom becomes the date range "
+              "(double-click to return to the full record). With the "
+              "box select or lasso tool of the plot you enclose the "
+              "points to label: «Label» then changes only those points "
+              "(click outside the selection to clear it); with no selection "
+              "it labels the whole date range. "
+              "The «danger zone» deletes rows by variable and date "
               "with a mandatory reason, and it is recorded in the log.",
         "es": "Etiqueta manualmente por variable y rango de fechas (con "
-              "confirmación en dos pasos). La «Vista previa» grafica los "
-              "valores coloreados por etiqueta. La «zona de peligro» "
+              "confirmación en dos pasos). Puedes elegir varias variables: "
+              "la «Vista previa» dibuja una fila por variable con el "
+              "tiempo compartido, y etiquetar un rango de fechas aplica a "
+              "todas. La «Vista previa» grafica los "
+              "valores coloreados por etiqueta: haz clic en una etiqueta "
+              "de la leyenda para ocultarla o mostrarla, arrastra para "
+              "hacer zoom y el zoom se vuelve el rango de fechas (doble "
+              "clic para volver al registro completo). Con la herramienta "
+              "box select o lasso de la gráfica encierras los puntos a "
+              "etiquetar: «Etiquetar» cambia entonces solo esos puntos "
+              "(clic fuera de la selección para quitarla); sin selección "
+              "etiqueta todo el rango de fechas. "
+              "La «zona de peligro» "
               "borra filas por variable y fecha con motivo obligatorio, y "
               "queda registrado en la bitácora.",
     },

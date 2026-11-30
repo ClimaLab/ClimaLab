@@ -27,8 +27,40 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
   inglés y español). La nota aparece cuando el año promedio se
   regenera con esta versión, es decir, en la siguiente ingesta,
   etiquetado o borrado. Pruebas en `tests/test_mean_year.py`.
+- Etiquetado manual por selección en la gráfica (Admin, pestaña
+  Manage). Con las herramientas box select o lasso de la vista previa
+  se encierran los puntos y «Label» cambia solo esos; sin selección
+  etiqueta todo el rango de fechas, como antes. La confirmación en dos
+  pasos congela la lista exacta de puntos. El detalle del evento guarda
+  `"selection": "points"` y `segments`: los tramos `[inicio, fin]` de
+  lecturas consecutivas que se tocaron, para poder revisar o revertir
+  el cambio. Las etiquetas ocultas en la leyenda no entran en la
+  selección.
+- Manage admite varias variables a la vez. El selector es múltiple, la
+  vista previa dibuja una fila por variable con el tiempo compartido y
+  la tabla de registros tiene una columna por variable. Etiquetar un
+  rango aplica a todas las variables elegidas; una selección box/lasso
+  aplica a los puntos encerrados de cada fila (las selecciones de filas
+  distintas se suman). Agregar o quitar una variable conserva el rango
+  de fechas.
+- `utils/bitacora.relabel_ranges` y `relabel_point_sets` etiquetan
+  varias variables con el mismo contrato de siempre (los `missing` no
+  se tocan, `manual_override`, motivo obligatorio): un evento de
+  bitácora por variable y todo en una sola transacción, así que se
+  etiquetan todas o ninguna. `relabel_readings` y la nueva
+  `relabel_points` son la forma de una sola variable. Pruebas en
+  `tests/test_bitacora.py`.
 
 ### Changed
+- La vista previa de Manage es ahora una gráfica Plotly interactiva
+  (antes una imagen de matplotlib). La leyenda oculta o muestra cada
+  etiqueta; el zoom es horizontal y se escribe en el rango de fechas
+  (doble clic vuelve al registro completo); el eje vertical se ajusta
+  a las etiquetas visibles. La gráfica y el desglose por etiqueta se
+  actualizan después de etiquetar. Los eventos de la gráfica llegan al
+  servidor por un puente propio (`_PREVIEW_EVENTS_JS` en
+  `components/admin/curation.py`), porque shinywidgets pierde mensajes
+  cuando plotly emite varios seguidos.
 - `db_connection`, el único punto de conexión de las dos apps, ahora
   **espera** cuando el archivo de la base está en uso en vez de fallar
   al instante. DuckDB embebido admite un proceso que escribe o varios
