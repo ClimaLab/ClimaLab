@@ -100,33 +100,32 @@ def plot_all(df: pd.DataFrame, columns: list[str] | None = None):
 
 
 def plot_qc_series(long_qc: pd.DataFrame, variable: str):
-    """Serie de una variable con los valores etiquetados encima (QC.md E).
+    """Serie de una variable, un scatter por etiqueta (QC.md E).
 
-    Línea gris = todos los valores (contexto temporal); encima, un scatter
-    por status ≠ valid con los colores de config.STATUS_COLORS y el conteo
-    en la leyenda. Responde la pregunta del paso 2: ¿las marcas son rachas
-    o puntos sueltos?
+    Cada lectura es un punto con el color de su status
+    (config.STATUS_COLORS) y la leyenda lleva el conteo de cada uno. Los
+    valid van al fondo y los etiquetados encima. Sin líneas: una línea
+    une lecturas que no son consecutivas (huecos, noches) y dibuja
+    valores que nadie midió. Responde la pregunta del paso 2: ¿las marcas
+    son rachas o puntos sueltos?
     """
     sub = long_qc[long_qc["variable"] == variable]
     fig, ax = plt.subplots()
-    linea = _decimar(sub)
-    # la línea de contexto lleva el color de valid (STATUS_COLORS, única
-    # fuente): el grueso de la serie es válido y los etiquetados van
-    # encima con su propio color — gris implicaría un status que no existe
-    n_valid = int((sub["status"] == "valid").sum())
-    ax.plot(linea["date"], linea["value"], lw=0.6,
-            color=STATUS_COLORS["valid"], alpha=0.8, zorder=1,
-            label=f"valid ({n_valid:,})")
     for status in STATUS_VALUES:
-        if status in ("valid", "missing"):   # missing = NaN: nada que dibujar
+        if status == "missing":   # missing = NaN: nada que dibujar
             continue
         pts = sub[sub["status"] == status]
-        if len(pts):
+        es_valid = status == "valid"
+        # valid siempre entra a la leyenda, aunque sea con cero
+        if len(pts) or es_valid:
             # la leyenda lleva el conteo REAL; el scatter va decimado.
-            # alpha: con archivos largos el scatter opaco taparía la línea
-            dib = _decimar(pts, _PLOT_MAX_POINTS // 2)
+            # alpha: con archivos largos los puntos opacos taparían a los
+            # de abajo
+            dib = _decimar(
+                pts, _PLOT_MAX_POINTS if es_valid else _PLOT_MAX_POINTS // 2)
             ax.scatter(dib["date"], dib["value"], s=5, alpha=0.5,
-                       color=STATUS_COLORS[status], zorder=2,
+                       color=STATUS_COLORS[status],
+                       zorder=1 if es_valid else 2,
                        label=f"{status} ({len(pts):,})")
     ax.set_ylabel(variable)
     ax.legend(loc="upper left", fontsize=8)

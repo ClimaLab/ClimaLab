@@ -76,6 +76,12 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
   servidor por un puente propio (`_PREVIEW_EVENTS_JS` en
   `components/admin/curation.py`), porque shinywidgets pierde mensajes
   cuando plotly emite varios seguidos.
+- La serie etiquetada del paso «2 · Review QC» del Admin dibuja las
+  lecturas `valid` como puntos, igual que las demás etiquetas (antes
+  una línea que unía todos los valores). Una línea une lecturas que no
+  son consecutivas y dibuja valores que nadie midió. Los `valid` van al
+  fondo y la leyenda conserva el conteo de cada etiqueta
+  (`utils/plots.plot_qc_series`).
 - `db_connection`, el único punto de conexión de las dos apps, ahora
   **espera** cuando el archivo de la base está en uso en vez de fallar
   al instante. DuckDB embebido admite un proceso que escribe o varios
