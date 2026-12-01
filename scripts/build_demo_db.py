@@ -126,4 +126,11 @@ if __name__ == "__main__":
             'CLIMALAB_DB_DIR="$PWD/.demo-db") — sin ella este script '
             "escribiría en la base de PRODUCCIÓN (../database)."
         )
+    # El resumen lleva caracteres fuera de ASCII («→», acentos). En
+    # Windows, con la salida redirigida a un archivo o a un pipe, Python
+    # la codifica en la página de códigos del sistema (cp1252) y «→» no
+    # existe ahí: el script terminaba con UnicodeEncodeError después de
+    # haber construido la base.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     main(sys.argv[1] if len(sys.argv) > 1 else None)

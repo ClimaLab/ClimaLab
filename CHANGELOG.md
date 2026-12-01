@@ -76,6 +76,11 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
   el comportamiento es el anterior. Pruebas en `tests/test_db_busy.py`.
 
 ### Fixed
+- `scripts/build_demo_db.py` terminaba con `UnicodeEncodeError` en
+  Windows cuando su salida se redirigía a un archivo o a un pipe: el
+  resumen final lleva «→» y Python lo codificaba en cp1252. La base ya
+  estaba construida, pero el script salía con error. Ahora escribe su
+  salida en UTF-8. Lo detectó la prueba de portabilidad.
 - La nota de procedencia del año climatológico promedio
   (`common.note.mean_year`, en la pestaña Statistics y en la
   herramienta fotovoltaica) decía que promedia «todos los datos
