@@ -1,0 +1,59 @@
+name: CI
+
+# Prueba de portabilidad: la misma suite y el mismo demo end-to-end en
+# Linux, macOS y Windows, con cada versión de Python que `uv.lock` puede
+# instalar (3.10 a 3.13).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# un push nuevo a la misma rama cancela la corrida anterior
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    # una rama del propio repo ya corre por `push`; `pull_request` queda
+    # solo para los forks, así no se duplica la matriz
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository
+    name: ${{ matrix.os }} · py${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      # que una celda falle no cancela las demás: se ve en qué
+      # plataformas falla y en cuáles no
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+
+      # `python-version` fija UV_PYTHON, que manda sobre `.python-version`
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Python and platform
+        run: uv run python -c "import sys, platform; print(sys.version); print(platform.platform())"
+
+      - name: Run tests
+        run: uv run pytest
+
+      # ejemplo end-to-end (SW-7): el flujo completo del paper sin UI —
+      # logger CSV → QC etiquetado → DuckDB → bitácora → mean-year.parquet
+      - name: End-to-end demo
+        env:
+          CLIMALAB_DB_DIR: ${{ runner.temp }}/demo-db
+        run: uv run python scripts/build_demo_db.py

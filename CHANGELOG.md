@@ -7,6 +7,11 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Added
+- Prueba de portabilidad en GitHub Actions (`.github/workflows/ci.yml`,
+  antes desactivado): la suite de pruebas y el demo end-to-end
+  (`scripts/build_demo_db.py`) corren en Linux, macOS y Windows con
+  Python 3.10, 3.11, 3.12 y 3.13. Python 3.14 queda fuera porque
+  `uv.lock` fija `llvmlite` 0.44.0, que no se instala en esa versión.
 - `requirements.txt` exportado de `uv.lock` (`uv export --format
   requirements-txt --frozen --no-dev --no-hashes`), con las mismas
   versiones exactas, para instalar sin uv. Se regenera cada vez que
