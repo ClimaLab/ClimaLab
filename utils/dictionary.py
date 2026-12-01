@@ -75,6 +75,19 @@ texts = {
               "disparó). A diferencia de las otras descargas, no se filtra "
               "ni se aplica el cero nocturno de irradiancia.",
     },
+    # descarga del año promedio completo (pestaña Statistics)
+    "explorer.btn.dl_mean_year": {"en": "Download mean year (parquet)",
+                                  "es": "Descargar año promedio (parquet)"},
+    "explorer.tooltip.dl_mean_year": {
+        "en": "The complete mean climatological year: the average of every "
+              "variable for each calendar instant and, in the columns ending "
+              "in _years, the number of years of record behind each value. "
+              "The year in the dates is nominal.",
+        "es": "El año climatológico promedio completo: el promedio de cada "
+              "variable para cada instante del calendario y, en las columnas "
+              "que terminan en _years, el número de años de registro detrás "
+              "de cada valor. El año de las fechas es nominal.",
+    },
     "explorer.info.no_data":    {"en": "No data in the database",
                                  "es": "Sin datos en la base"},
     # "records from/to", no "available": entre extremos puede haber huecos

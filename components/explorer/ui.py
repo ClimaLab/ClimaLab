@@ -108,5 +108,17 @@ def panel_statistics():
         t("explorer.nav.statistics"),
         ui.p(t("common.note.mean_year"), class_="text-muted mt-2"),
         ui.output_ui("note_mean_year_years"),
+        # el año promedio completo, con los años de registro de cada celda
+        ui.div(
+            ui.tooltip(
+                ui.download_button(
+                    "dl_mean_year",
+                    t("explorer.btn.dl_mean_year"),
+                ),
+                t("explorer.tooltip.dl_mean_year"),
+                placement="bottom",
+            ),
+            class_="d-flex justify-content-center mb-2",
+        ),
         output_widget("plot_mean_year"),
     )

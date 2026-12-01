@@ -47,6 +47,21 @@ def load_mean_year(columns=None):
     return df.sort_index()
 
 
+def mean_year_bytes():
+    """Contenido de mean-year.parquet tal como está en disco, o None.
+
+    Es la descarga del Explorer (pestaña Statistics): el producto
+    completo, con el promedio y los años de registro por celda
+    (``<variable>_years``) de todas las variables. None significa que el
+    parquet aún no existe.
+    """
+    try:
+        with open(mean_year_name, "rb") as f:
+            return f.read()
+    except (FileNotFoundError, OSError):
+        return None
+
+
 def mean_year_years(columns):
     """``(mín, máx)`` de años de registro por celda entre `columns`, o None.
 

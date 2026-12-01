@@ -32,6 +32,16 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
   inglés y español). La nota aparece cuando el año promedio se
   regenera con esta versión, es decir, en la siguiente ingesta,
   etiquetado o borrado. Pruebas en `tests/test_mean_year.py`.
+- Descarga del año climatológico promedio completo. La pestaña
+  Statistics del Explorer tiene el botón «Download mean year
+  (parquet)», que entrega `mean-year.parquet` tal como está en disco:
+  el promedio de todas las variables y sus columnas `<variable>_years`.
+  Así los años de registro de cada celda llegan al usuario, y no solo
+  el rango que resume la nota. Sin año promedio, el botón avisa con
+  `common.msg.no_mean_year`. Claves `explorer.btn.dl_mean_year` y
+  `explorer.tooltip.dl_mean_year`, en inglés y español;
+  `utils/mean_year.mean_year_bytes` lee el archivo. Pruebas en
+  `tests/test_mean_year.py`.
 - Etiquetado manual por selección en la gráfica (Admin, pestaña
   Manage). Con las herramientas box select o lasso de la vista previa
   se encierran los puntos y «Label» cambia solo esos; sin selección

@@ -6,7 +6,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from utils.plots import (plot_explorer_matplotlib, plot_mean_year_plotly,
                          MEAN_YEAR_PLOT_COLUMNS)
-from utils.mean_year import mean_year_years_note
+from utils.mean_year import mean_year_bytes, mean_year_years_note
 from utils.db import date_range, query_valid, query_with_status
 from utils.coverage import daily_coverage, aggregate_coverage, coverage_heatmap
 from utils.i18n import t
@@ -194,6 +194,21 @@ def explorer_server(input, output, session):
         if nota is None:
             return None
         return ui.p(nota, class_="text-muted")
+
+    @output
+    @render.download(
+        filename="ClimaLab_mean-year.parquet",
+        media_type="application/x-parquet",
+    )
+    def dl_mean_year():
+        # el producto completo, tal como está en disco: el promedio y los
+        # años de registro por celda (<variable>_years) de todas las
+        # variables, no solo el rango que resume la nota
+        contenido = mean_year_bytes()
+        if contenido is None:
+            ui.notification_show(t("common.msg.no_mean_year"), type="warning")
+            return
+        yield contenido
 
     @output
     @render_plotly

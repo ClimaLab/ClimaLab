@@ -663,7 +663,10 @@ of years of record behind each cell (distinct years with at least one
 usable reading). No minimum number of years is enforced, so the product
 exists from the first year of a station. The Explorer and the
 photovoltaic tool show the range of years of the variables they use,
-and the mean year should be read as indicative.
+and the mean year should be read as indicative. The Statistics tab of
+the Explorer offers the complete file as a download (*Download mean
+year*), so the number of years of every cell is available to the user;
+the year in its dates is nominal.
 
 ### Database access (explorer side)
 

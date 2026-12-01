@@ -50,16 +50,28 @@ _DOS_ANIOS = ("('2023-03-15 12:00','tdb',20.0,'valid'),"
               "('2024-03-16 12:00','tdb',22.0,'valid')")
 
 
-def test_build_mean_year_guarda_los_anios_por_celda(tmp_path):
+def test_build_mean_year_guarda_los_anios_por_celda(tmp_path, monkeypatch):
     # sin mínimo de años: el producto existe desde el primero e informa
     # cuántos hay detrás de cada celda, por variable
-    my = pd.read_parquet(_construir(tmp_path, _DOS_ANIOS))
+    out = _construir(tmp_path, _DOS_ANIOS)
+    my = pd.read_parquet(out)
     c15 = my[my.index.day == 15].iloc[0]
     c16 = my[my.index.day == 16].iloc[0]
     assert c15["tdb"] == 25.0 and c15["tdb_years"] == 2
     assert c15["ghi"] == 500.0 and c15["ghi_years"] == 1
     assert c16["tdb"] == 22.0 and c16["tdb_years"] == 1
     assert pd.isna(c16["ghi"]) and c16["ghi_years"] == 0
+
+    # la descarga del Explorer (pestaña Statistics) entrega ese archivo
+    # tal como está en disco, así que lleva los años de cada celda
+    import io
+    monkeypatch.setattr(mean_year, "mean_year_name", out)
+    contenido = mean_year.mean_year_bytes()
+    with open(out, "rb") as f:
+        assert contenido == f.read()
+    descarga = pd.read_parquet(io.BytesIO(contenido))
+    assert descarga.equals(my)
+    assert {"tdb_years", "ghi_years"} <= set(descarga.columns)
 
 
 def test_mean_year_cuenta_anios_no_lecturas(tmp_path):
@@ -124,6 +136,9 @@ def test_load_mean_year_none_si_no_existe(tmp_path, monkeypatch):
                         str(tmp_path / "no-existe.parquet"))
     assert mean_year.load_mean_year() is None
     assert mean_year.mean_year_mtime() is None
+    # sin parquet no hay qué descargar: el Explorer muestra
+    # common.msg.no_mean_year
+    assert mean_year.mean_year_bytes() is None
 
 
 def test_load_mean_year_lee_ordena_y_recorta(tmp_path, monkeypatch):
