@@ -90,6 +90,12 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
   lectura fallaba. La conexión se reintenta hasta `db_busy_timeout`
   segundos (10 por defecto, en `utils/config.py`); agotado ese tiempo
   el comportamiento es el anterior. Pruebas en `tests/test_db_busy.py`.
+- El botón «Delete database» del Admin (paso 3) queda desactivado por
+  defecto: `show_delete_database = False` en `utils/config.py`. El
+  comentario de esa opción ya decía que en producción debe quedar en
+  False, pero el valor publicado era True. Quien configura una
+  instancia lo activa a mano mientras ajusta variables y control de
+  calidad.
 
 ### Fixed
 - `scripts/build_demo_db.py` terminaba con `UnicodeEncodeError` en

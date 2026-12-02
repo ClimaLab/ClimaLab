@@ -153,7 +153,7 @@ else:
 # times ("rebuild, don't migrate" policy). Deletion is irreversible and
 # has no backup: in production this must stay False (default) — turning
 # it on is a deliberate decision by whoever is configuring the instance.
-show_delete_database = True
+show_delete_database = False
 
 # Explorer downloads tab: the per-variable coverage summary (text) is
 # always shown; the graphic heatmap is optional
