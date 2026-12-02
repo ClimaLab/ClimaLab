@@ -36,7 +36,7 @@ run it from a full copy of this repository (code, config, sample data).
 
    (or *Code → Download ZIP* on GitHub and unzip.)
 
-2. Requires Python >= 3.10 and [`uv`](https://docs.astral.sh/uv/).
+2. Requires Python 3.10 to 3.13 and [`uv`](https://docs.astral.sh/uv/).
    There is no separate install step: the first `uv run …` installs the
    exact dependency versions locked in `uv.lock` (Python 3.10, pinned in
    `.python-version`). Without uv, `requirements.txt` holds the same
@@ -245,6 +245,30 @@ app_admin.py
         shared state + ingest_server + curation_server + audit_server
         + coverage_server)
 ```
+
+### Manual labeling in the Manage panel
+
+The Manage panel (`components/admin/curation.py`) shows the labeled record
+and relabels or deletes stored readings. Every operation asks for a reason
+and is recorded as an event in the audit log; `missing` readings are never
+relabeled.
+
+- **Several variables at once.** The variable selector is multiple. The
+  preview draws one row per variable on a shared time axis, and the table of
+  records has one column per variable.
+- **By date range or by selected points.** Without a selection, *Label*
+  applies to the whole date range, for every chosen variable. With the box
+  select or lasso tool of the preview, it applies only to the enclosed points
+  of each row; selections made on different rows add up. The two-step
+  confirmation freezes the exact list of points.
+- **What is hidden is not labeled.** The legend hides or shows each label, and
+  hidden labels do not enter a selection. Hiding the `valid` readings makes
+  it easy to select only the flagged ones over a run of days.
+- **Traceable.** One audit event is written per variable, all in a single
+  transaction. For a selection of points the event stores
+  `"selection": "points"` and `segments`, the `[start, end]` runs of
+  consecutive readings that were changed, so the change can be reviewed or
+  reverted.
 
 ---
 
