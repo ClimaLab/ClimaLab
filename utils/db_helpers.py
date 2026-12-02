@@ -8,6 +8,7 @@ escritura), nunca por sesión ni en el Explorer.
 """
 
 import logging
+import os
 import time
 from contextlib import contextmanager
 
@@ -19,17 +20,25 @@ log = logging.getLogger(__name__)
 
 
 _RETRY_EVERY = 0.1   # s entre reintentos de conexión
+_WINDOWS = os.name == "nt"
 
 
-def _db_busy(exc: duckdb.Error) -> bool:
+def _db_busy(exc: duckdb.Error, db_path: str = "") -> bool:
     """¿La conexión se rechazó porque el archivo está en uso?
 
     DuckDB no da un tipo de excepción propio para esto; se reconoce por
     el texto que arma su código fuente (``local_file_system.cpp``,
     v1.3.1):
-    - otro PROCESO tiene el archivo — ``IOException`` «Could not set
-      lock on file» (Linux/macOS) o «File is already open in» (Windows;
-      rama NO ejercitada por las pruebas en este repositorio);
+    - otro PROCESO tiene el archivo. En Linux y macOS, ``IOException``
+      «Could not set lock on file». En Windows, ``IOException`` «Cannot
+      open file "…": <mensaje del sistema>», a la que DuckDB agrega
+      «File is already open in <proceso>» solo cuando Windows le dice
+      qué proceso lo tiene. A veces no se lo dice (visto en la prueba
+      de portabilidad el 2026-12-02), y el mensaje del sistema viene en
+      el idioma de Windows. Por eso en Windows cuenta como espera todo
+      «Cannot open file» sobre un archivo que existe; el costo es que
+      un archivo que no se puede abrir por otra causa tarda ``timeout``
+      segundos en fallar;
     - este MISMO proceso lo tiene abierto en el otro modo —
       ``ConnectionException`` «different configuration».
     Cualquier otro error (archivo inexistente o corrupto) no es una
@@ -37,7 +46,10 @@ def _db_busy(exc: duckdb.Error) -> bool:
     """
     msg = str(exc)
     if isinstance(exc, duckdb.IOException):
-        return "Could not set lock" in msg or "File is already open in" in msg
+        if "Could not set lock" in msg or "File is already open in" in msg:
+            return True
+        return (_WINDOWS and "Cannot open file" in msg
+                and os.path.exists(db_path))
     return (isinstance(exc, duckdb.ConnectionException)
             and "different configuration" in msg)
 
@@ -57,7 +69,7 @@ def _connect(db_path: str, read_only: bool, timeout: float):
         try:
             con = duckdb.connect(db_path, read_only=read_only)
         except duckdb.Error as exc:
-            if not _db_busy(exc) or time.monotonic() - t0 >= timeout:
+            if not _db_busy(exc, db_path) or time.monotonic() - t0 >= timeout:
                 raise
             time.sleep(_RETRY_EVERY)
         else:

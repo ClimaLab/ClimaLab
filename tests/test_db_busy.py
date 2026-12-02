@@ -14,6 +14,7 @@ import duckdb
 import pandas as pd
 import pytest
 
+from utils import db_helpers
 from utils.db import db_connection, query_valid
 from utils.db_helpers import READINGS_DDL
 
@@ -110,9 +111,43 @@ def test_escritura_espera_a_una_lectura_del_mismo_proceso(db):
         assert _filas(con) == 2
 
 
-def test_otros_errores_no_se_reintentan(tmp_path):
+# lo que DuckDB dice en Windows cuando el sistema no le informa qué
+# proceso tiene el archivo (visto en la prueba de portabilidad, corrida
+# 46810051957): falta «File is already open in», y la segunda mitad es
+# el mensaje de Windows, que cambia con el idioma del sistema
+SIN_PROCESO = ('IO Error: Cannot open file "t.db": The process cannot access '
+               'the file because it is being used by another process.')
+
+
+def test_que_errores_se_reintentan(db, tmp_path, monkeypatch):
+    # sin archivo no hay nada que esperar
     t0 = time.monotonic()
     with pytest.raises(duckdb.Error):
         with db_connection(str(tmp_path / "no-existe.db"), timeout=10):
             pass
-    assert time.monotonic() - t0 < 1.0      # sin archivo no hay nada que esperar
+    assert time.monotonic() - t0 < 1.0
+
+    # Windows, sin nombre de proceso: es una espera si el archivo existe
+    ocupado = duckdb.IOException(SIN_PROCESO)
+    monkeypatch.setattr(db_helpers, "_WINDOWS", True)
+    assert db_helpers._db_busy(ocupado, db)
+    assert not db_helpers._db_busy(ocupado, str(tmp_path / "no-existe.db"))
+
+    # y la conexión se reintenta hasta que el archivo se libera
+    conectar, intentos = duckdb.connect, []
+
+    def ocupado_dos_veces(*args, **kwargs):
+        intentos.append(1)
+        if len(intentos) <= 2:
+            raise duckdb.IOException(SIN_PROCESO)
+        return conectar(*args, **kwargs)
+
+    monkeypatch.setattr(duckdb, "connect", ocupado_dos_veces)
+    with db_connection(db, timeout=10) as con:
+        assert _filas(con) == 1
+    assert len(intentos) == 3
+
+    # fuera de Windows ese texto no es una espera: allá el archivo en uso
+    # se reporta como «Could not set lock»
+    monkeypatch.setattr(db_helpers, "_WINDOWS", False)
+    assert not db_helpers._db_busy(ocupado, db)

@@ -98,6 +98,15 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
   calidad.
 
 ### Fixed
+- En Windows, `db_connection` a veces no esperaba cuando el archivo de
+  la base estaba en uso: la consulta devolvía «sin datos» o la escritura
+  fallaba al instante. La espera reconocía el archivo ocupado por el
+  texto «File is already open in», que DuckDB agrega solo cuando Windows
+  le dice qué proceso tiene el archivo; cuando no se lo dice, el error
+  trae únicamente «Cannot open file» y el mensaje del sistema. Ahora, en
+  Windows, ese error sobre un archivo que existe también se reintenta
+  hasta `db_busy_timeout` segundos. Lo detectó la prueba de portabilidad
+  (falló una de doce combinaciones).
 - `scripts/build_demo_db.py` terminaba con `UnicodeEncodeError` en
   Windows cuando su salida se redirigía a un archivo o a un pipe: el
   resumen final lleva «→» y Python lo codificaba en cp1252. La base ya
