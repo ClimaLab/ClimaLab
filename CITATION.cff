@@ -4,8 +4,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "ClimaLab: an open-source platform for auditable ingestion, quality control and dissemination of meteorological station data"
-version: 1.0.0
-# date-released: 2026-XX-XX     # fecha del release
+version: 1.1.0
+date-released: 2026-12-02
 repository-code: "https://github.com/climalab/climalab"
 url: "https://climalab.ier.unam.mx/"
 license: MIT

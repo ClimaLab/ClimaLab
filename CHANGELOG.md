@@ -6,7 +6,14 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-02
+
+Versión que acompaña la revisión del artículo de SoftwareX.
+
 ### Added
+- El README describe el etiquetado manual del panel Manage: varias
+  variables a la vez, por rango de fechas o por los puntos encerrados
+  con box select o lasso, y lo que guarda el evento de bitácora.
 - Prueba de portabilidad en GitHub Actions (`.github/workflows/ci.yml`,
   antes desactivado): la suite de pruebas y el demo end-to-end
   (`scripts/build_demo_db.py`) corren en Linux, macOS y Windows con

@@ -1,6 +1,6 @@
 [project]
 name = "climalab"
-version = "1.0.0"
+version = "1.1.0"
 description = "Self-hostable web platform for auditable ingestion, quality control and dissemination of meteorological station data, with pluggable analysis tools"
 readme = "README.md"
 license = "MIT"
