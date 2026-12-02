@@ -214,8 +214,9 @@ QC_TESTS = {
 
 # Sentinel values per variable (sensor disconnected or failing).
 # The '*' key applies to all variables.
-# Operator parameter, pending confirmation with the station manager
-# (decision D2): the actual p_atm failure value observed in the
+# The 500 of p_atm is a site value, chosen by the ESOLMET staff for
+# their barometer: another station must declare the failure codes of
+# its own logger and sensors. The p_atm failure value observed in the
 # database is ~499.945, not exactly 500.
 sentinels = {
     '*':     [9999, -9999],
@@ -224,14 +225,20 @@ sentinels = {
 
 # Sentinels trigger within ±tolerance: the logger applies its
 # calibration to the failure value (e.g. p_atm's nominal 500 arrives
-# as ~499.945), so exact equality would never match.
+# as ~499.945), so exact equality would never match. Site value
+# (ESOLMET).
 sentinel_tolerance = 1.0
 
 # Physically possible ranges per variable: (min, max).
 # None = bound not defined (QC does not label on that side).
-# Bounds without a citation are OPERATOR PARAMETERS with documented
-# defaults; definitive values with citations (WMO-No. 8 / local climate
-# records) are decision D1.
+# Origin of each bound:
+# - "definition": it follows from the definition of the variable (a
+#   percentage, an angle, a quantity that cannot be negative) and holds
+#   at any site;
+# - "site (ESOLMET)": chosen by the ESOLMET staff for their station, not
+#   a general value. Another station derives the pressure range from
+#   its altitude and the temperature range, like any upper bound for
+#   wind speed or rainfall, from the climatological record of its area.
 #
 # Irradiance ceilings are DELEGATED to the radiation QC
 # (utils/qc_radiation.py, bsrn_physical bit): the QCRad
@@ -247,13 +254,13 @@ physical_ranges = {
     'ghi':      (-4, None),
     'ghi_inc':  (-4, None),            # site variable (tilted plane): BSRN floor, no flat ceiling
     'dhi':      (-4, None),
-    'uv':       (0, None),             # operator parameter (D1)
-    'tdb':      (8, 55),               # operator parameter (D1, WMO-No. 8)
-    'rh':       (0, 100),
-    'ws':       (0, None),             # non-negative; max: operator parameter (D1)
-    'wd':       (0, 360),
-    'p_atm':    (800, 900),            # hPa; operator parameter (D1)
-    'rain_acc': (0, None),             # non-negative accumulation; max: operator parameter (D1)
+    'uv':       (0, None),             # definition: non-negative
+    'tdb':      (8, 55),               # °C; site (ESOLMET)
+    'rh':       (0, 100),              # definition: a percentage
+    'ws':       (0, None),             # definition: non-negative; no upper bound declared
+    'wd':       (0, 360),              # definition: an angle
+    'p_atm':    (800, 900),            # hPa; site (ESOLMET)
+    'rain_acc': (0, None),             # definition: non-negative accumulation; no upper bound declared
 }
 
 # Nighttime irradiance ceiling (W/m²): with the sun below the horizon,
@@ -328,8 +335,10 @@ QC_RADIATION_PROFILES = {
 #   the measured/model ratio is unstable (model → 0) and would flag
 #   trivial dawn offsets.
 # - minima_max_zenith (degrees): tropical minimum envelopes are only
-#   evaluated below this solar zenith angle (Nollas requires the cut to
-#   avoid false positives near the horizon).
+#   evaluated below this solar zenith angle, to avoid false positives
+#   near the horizon. Nollas et al. (2023) give the envelope of global
+#   irradiance as valid for zenith below 90°; the cut at 85° is a site
+#   value (ESOLMET).
 # - rayleigh_min_ghi (W/m²), rayleigh_max_diffuse_ratio and
 #   rayleigh_margin (W/m²): the Rayleigh diffuse minimum is evaluated
 #   as published (Long & Shi 2008): only when GHI exceeds the first and
