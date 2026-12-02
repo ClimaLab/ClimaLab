@@ -90,6 +90,18 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
   lectura fallaba. La conexión se reintenta hasta `db_busy_timeout`
   segundos (10 por defecto, en `utils/config.py`); agotado ese tiempo
   el comportamiento es el anterior. Pruebas en `tests/test_db_busy.py`.
+- `pyproject.toml` declara `requires-python = ">=3.10,<3.14"`: son las
+  versiones de Python que `uv.lock` instala y que la prueba de
+  portabilidad ejercita (con 3.14 no instala). `uv.lock` se regeneró
+  con ese intervalo sin cambiar la versión de ningún paquete; solo
+  salen los archivos de Python 3.14. `requirements.txt` queda igual.
+- Los comentarios de `utils/config.py` dicen de dónde sale cada rango
+  de aceptación y cada centinela: los marcados «site (ESOLMET)» los
+  eligió el personal de esa estación, y los demás se siguen de la
+  definición de la variable. Antes decían que estaban pendientes de
+  confirmar. El corte de 85° de las envolventes mínimas tropicales
+  queda señalado como valor del sitio: Nollas et al. (2023) dan la
+  envolvente como válida hasta 90°. Solo cambian comentarios.
 - El botón «Delete database» del Admin (paso 3) queda desactivado por
   defecto: `show_delete_database = False` en `utils/config.py`. El
   comentario de esa opción ya decía que en producción debe quedar en

@@ -5,7 +5,7 @@ description = "Self-hostable web platform for auditable ingestion, quality contr
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.14"
 authors = [
     { name = "Guillermo Barrios del Valle", email = "gbv@ier.unam.mx" },
     # TODO ADM-9: completar los 9 autores del paper (nombre + email/ORCID)
