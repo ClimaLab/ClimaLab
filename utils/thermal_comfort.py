@@ -132,7 +132,9 @@ def amplitud_zona_confort_Morillon(oscilacion_media_anual):
 def temp_neutralidad_Morillon(data, t_column):
     """Tn y amplitud de la zona de confort, POR MES.
 
-    Tn = 17.6 + 0.31·Tma  (Auliciems 1981, Int. J. Biometeorol. 25:109-122)
+    Tn = 17.6 + 0.31·Tma  (Auliciems y Szokolay, "Thermal comfort", PLEA
+    Notes 3, 2.ª ed., 2007, ec. 3.3, p. 45, que la atribuyen a Auliciems
+    1981; ese artículo, Int. J. Biometeorol. 25:109-122, no la imprime)
     con Tma = temperatura media del MES: interpretación mensual tomada de
     Ortiz Luque & Morillón, Congreso CiTec UNAM 2016, ec. 1 ("Tn: temperatura
     neutral del mes; Tma: temperatura media del mes correspondiente").
