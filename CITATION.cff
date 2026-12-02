@@ -1,13 +1,11 @@
-# CITATION.cff — cómo citar ClimaLab (esqueleto ADM-3)
-# TODOs antes del envío (ADM-2/ADM-9): ORCID de cada autor,
-# date-released y DOI de Zenodo.
+# CITATION.cff — cómo citar ClimaLab
+# Pendiente (ADM-9): ORCID de cada autor.
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "ClimaLab: an open-source platform for auditable ingestion, quality control and dissemination of meteorological station data"
 version: 1.0.0
-# doi: 10.5281/zenodo.XXXXXXX   # TODO ADM-2: depósito en Zenodo
-# date-released: 2026-XX-XX     # TODO ADM-2: fecha del release
+# date-released: 2026-XX-XX     # fecha del release
 repository-code: "https://github.com/climalab/climalab"
 url: "https://climalab.ier.unam.mx/"
 license: MIT
